@@ -2,6 +2,8 @@
 
 Bluetooth Low Energy cycling trainer simulator.
 
+**Fork changes**: This fork adds physics-based cadence simulation that responds to power and grade changes. The original zwack maintained constant cadence regardless of conditions. Now in AUTO mode, cadence varies from 75-95 RPM based on power output (logistic curve), decreases 7-8 RPM per 5% grade, and properly handles high-speed descents by coasting above 55 km/h instead of showing impossible 180+ RPM values. Toggle between AUTO and MANUAL modes with 'a' key. Also includes terminal UI with aligned borders and modular architecture separating physics, power, and cadence calculations.
+
 ## Supported Services
 
 * FTMS (Fitness Machine Service) - Indoor bike trainer with grade support
