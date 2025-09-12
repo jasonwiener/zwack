@@ -1,17 +1,21 @@
 # Zwack BLE
 
-Simulate/Implement a Bluetooth Low Energy sensor that can send:
+Bluetooth Low Energy cycling trainer simulator.
 
-  * Cycling Power and Cadence (CSP Bluetooth profile)
-  * Running Speed and Cadence (RSC Bluetooth profile)
-  * Cycling Power and Cadence (FTMS Bluetooth profile - partial support)
+## Supported Services
 
-Zwack has many possible uses, here are some examples:
+* FTMS (Fitness Machine Service) - Indoor bike trainer with grade support
+* CSP (Cycling Speed and Power) - Power, cadence, and speed
+* RSC (Running Speed and Cadence) - Running metrics
 
-  * Simulate an indoor bike trainer (turbo) generating cyclist power,cadence & speed data to test bike computers fitness, or virtual indoor bike apps. 
-  * Simulate a runner's speed and pace test bike computers fitness, or virtual indoor bike apps. 
-  * Integrate a common treadmill with Zwift, sending data from the treadmill to the Zwift game via bluetooth
-  * Simulate an indoor bike trainer (turbo) that is able to receive SetTarget (wattage) commands from test bike fitness apps (eg: BreakAway: Indoor Training) for testing. (This method is currently using the Cycling Power Profile with the addition of Wahoo's extension)
+## Changes in This Fork
+
+* Physics-based cadence calculation in AUTO mode
+* Manual cadence control in MANUAL mode (toggle with 'a' key)
+* Fixed high-speed descent cadence (was exceeding 180 RPM)
+* Terminal UI with aligned borders
+* Modular architecture (separated physics, power, and cadence modules)
+* Input validation to prevent NaN and infinity values
   
 # Supports
 
@@ -23,20 +27,20 @@ Install from npm
 
     npm i zwack
 
-or clone this repo and run 
+or clone this repo and run
 
     npm install
 
-You may need to install Xcode on Mac to compile the `bleno` Bluetooth module. 
+You may need to install Xcode on Mac to compile the `bleno` Bluetooth module.
 
 # Debug Flags
 
-You can see a lot of debug information if you run the simulator or your app with the DEBUG environment variable set to 
+You can see a lot of debug information if you run the simulator or your app with the DEBUG environment variable set to
 
-  * csp  - Cycling Power and Cadence messages
-  * rsc  - Running Speed and Cadence messages
-  * ftms - Fitness Machine Messages
-  * ble  - Bluetooth low energy messages
+* csp  - Cycling Power and Cadence messages
+* rsc  - Running Speed and Cadence messages
+* ftms - Fitness Machine Messages
+* ble  - Bluetooth low energy messages
 
 Example:
 
@@ -53,92 +57,78 @@ rsc [Zwack notifyRSC] {"speed":4.4703888888888885,"cadence":180} +1s
 rsc Running Speed: 4.4703888888888885 +0ms
 ```
 
-# Using the simulator
+# Using the Simulator
 
-Start the simulator by executing:
+Start the simulator:
 
-    npm run simulator -- --variable=ftms --variable=rsc --variable=csp --variable=power --variable=cadence --variable=speed
+    npm run simulator -- --variable=ftms
 
-On a different machine start your fitness app, bike computer or indoor virtual bike simulation software, like Zwift, and pair up the Zwack BLE sensor. The sensor name should be `Zwack`, it may have some numbers added to the name or you may see the host name of the computer running zwack. It all depends on the operating system you're uing to run Zwack.
+## Keyboard Controls
 
-If your indoor biking software does not detect the BLE sensor, disable, then enable, the Bluetooth on the machine where Zwack is running and retry to discover and connect to the sensor again.
+* `p/P` - Decrease/Increase power by increment
+* `c/C` - Decrease/Increase cadence (manual mode only)
+* `a` - Toggle AUTO/MANUAL cadence mode
+* `z` - Rest mode (power/cadence = 0)
+* `i/I` - Change increment (5/10/25/50W)
+* `r/R` - Adjust randomness (0-100)
+* `d` - Toggle debug mode
+* `x` or `q` - Exit
 
-The ZwackBLE sensor may show up as `Zwack` or has the host name of the machine running Zwack. This is normal.
+## Cadence Modes
 
-Updating simulation parameters
+**AUTO**: Cadence calculated from power, grade, and speed using logistic curve (75-95 RPM range). Grade reduces cadence (~7-8 RPM per 5%). Coasting above 55 km/h.
 
-    List of Available Keys
-      c/C - Decrease/Increase cadence
-      p/P - Decrease/Increase power
-      s/S - Decrease/Increase running/cycling speed
-      d/D - Decrease/Increase running cadence  
-
-      r/R - Decrease/Increase parameter variability
-      i/I - Decrease/Increase parameter increment
-      x/q - Exit
-
-Pressing `c` on your keyboard will decrease the cadence, conversly pressing `C` (upper case) will increase simulated cadence. Same thing for power by pressing `p` or `P`.
- 
-The variability parameter will introduce some random variability to the cadence and power values, so they don't remain constant all the time. If you lower the variability to `0` the cadence and power values will remain constant.
-
-Press `x` or `q` to exit Zwack.
+**MANUAL**: Direct cadence control.
 
 # Command Line Arguments
 
     npm run simulator -- --variable=ftms --variable=rsc --variable=csp --variable=power --variable=cadence --variable=speed
 
-  * ftms - enable broadcasting as FTMS service
-  * rsc  - enable broadcasting as RSC service
-  * csp  - enable broadcasting as CSP service
-  * power - enable broadcasting CSP with Power only data
-  * cadence - enable broadcasting CSP with Cadence data (to be combined with `power`)
-  * speed - enable broadcasting CSP with Speed data (to be combined with `power` and `cadence`)
-    
+* ftms - enable broadcasting as FTMS service
+* rsc  - enable broadcasting as RSC service
+* csp  - enable broadcasting as CSP service
+* power - enable broadcasting CSP with Power only data
+* cadence - enable broadcasting CSP with Cadence data (to be combined with `power`)
+* speed - enable broadcasting CSP with Speed data (to be combined with `power` and `cadence`)
+
 # Requirements
 
-Requires NodeJS, and should run in all Bleno (the base BLE module) supported platforms, which are Mac, Windows or Raspberry Pi. 
+Requires NodeJS, and should run in all Bleno (the base BLE module) supported platforms, which are Mac, Windows or Raspberry Pi.
 
 Zwack cannot run on the same computer as the fitness or virtual indoor bike app, you'll need to run them on different systems.
 
 If you have trouble getting BLE to work on MacOS, you can try to install bleno from [abandonware](https://github.com/abandonware/bleno) using the command
 
-	npm install bleno@npm:@abandonware/bleno
+ npm install bleno@npm:@abandonware/bleno
 
-## Randomness Control
+## Implementation Details
 
-Zwack now includes a sophisticated variance management system that provides realistic power and cadence variations:
+### Cadence Model
 
-### Power Variations
-  * **Randomness Scale**: 0-100 (0 = robot mode, 50 = normal ERG, 100 = race simulation)
-  * **Coefficient of Variation**: Maps linearly from 0% to 10% CV
-  * **Variance Budget**: Allocates variation across micro (50%), macro (35%), and event (15%) components
-  * **Realistic Dynamics**: Simulates trainer response time (~3s) and pedal stroke variations
+Power-cadence relationship uses logistic curve from Foss & Hallén 2004. Grade effects from Sassi et al. 2008 (saturating function). Gear constraints apply real bicycle physics.
 
-### Features
-  * **Delta-time based**: Update rate independent (works at 1Hz, 4Hz, or 10Hz)
-  * **One-pole filters**: Mean-reverting noise using Ornstein-Uhlenbeck process
-  * **Safety bounds**: Power-dependent limits prevent unrealistic spikes
-  * **Grade-responsive cadence**: Automatically adjusts cadence based on gradient
-  * **Display smoothing**: Separate 3-second moving average for dashboard display
+### Power Simulation
 
-### Keyboard Controls
-  * `r/R`: Decrease/increase randomness by 5
-  * `p/P`: Decrease/increase power
-  * `c/C`: Decrease/increase cadence
-  * `z`: Toggle rest mode (power/cadence = 0)
-  * `d`: Toggle debug mode
+Torque varies 20% through pedal stroke (peaks at 90° and 270°). Left/right imbalance 2-4% (Carpes et al. 2010). ERG mode response uses 3-second time constant.
 
-## Help Needed
+### Physics Calculation
 
-Currently this version of zwack is able to broadcast and simulate a FTMS (indoor bike specifically) profile as well as Cycling Power (which also broadcasts Speed)
+Speed from power using Newton-Raphson iteration solving: P = v(F_gravity + F_rolling + F_aero). Terminal velocity calculated for descents.
+
+### Modules
+
+* `lib/cadence-manager.js` - Cadence calculation
+* `lib/power-manager.js` - Power dynamics
+* `lib/physics-calculator.js` - Speed from power/grade
+* `lib/variance-manager.js` - Ornstein-Uhlenbeck noise
+* `example/ui/dashboard.js` - Terminal UI
 
 ## Bugs / Feature Enhancement needed
 
-I'm sure there are many bugs but as of now, it works and suits the purpose which is for testing as there are no simulators available for bluetooth (similar in form to simulANT). 
-
+I'm sure there are many bugs but as of now, it works and suits the purpose which is for testing as there are no simulators available for bluetooth (similar in form to simulANT).
 
 ## Credits
 
 Initial prototype based on [ble-cycling-power](https://github.com/olympum/ble-cycling-power) code from olympum.
 
-Codes for FTMS support is taken from the [FortuisANT project ](https://github.com/WouterJD/FortiusANT) and edited to fit usage as a simulator
+Codes for FTMS support is taken from the [FortuisANT project](https://github.com/WouterJD/FortiusANT) and edited to fit usage as a simulator
