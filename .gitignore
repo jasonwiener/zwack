@@ -28,3 +28,7 @@ node_modules/
 
 .vscode
 .DS_Store
+
+# Documentation files (development notes)
+*.md
+!README.md

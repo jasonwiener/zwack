@@ -104,13 +104,33 @@ If you have trouble getting BLE to work on MacOS, you can try to install bleno f
 
 	npm install bleno@npm:@abandonware/bleno
 
+## Randomness Control
+
+Zwack now includes a sophisticated variance management system that provides realistic power and cadence variations:
+
+### Power Variations
+  * **Randomness Scale**: 0-100 (0 = robot mode, 50 = normal ERG, 100 = race simulation)
+  * **Coefficient of Variation**: Maps linearly from 0% to 10% CV
+  * **Variance Budget**: Allocates variation across micro (50%), macro (35%), and event (15%) components
+  * **Realistic Dynamics**: Simulates trainer response time (~3s) and pedal stroke variations
+
+### Features
+  * **Delta-time based**: Update rate independent (works at 1Hz, 4Hz, or 10Hz)
+  * **One-pole filters**: Mean-reverting noise using Ornstein-Uhlenbeck process
+  * **Safety bounds**: Power-dependent limits prevent unrealistic spikes
+  * **Grade-responsive cadence**: Automatically adjusts cadence based on gradient
+  * **Display smoothing**: Separate 3-second moving average for dashboard display
+
+### Keyboard Controls
+  * `r/R`: Decrease/increase randomness by 5
+  * `p/P`: Decrease/increase power
+  * `c/C`: Decrease/increase cadence
+  * `z`: Toggle rest mode (power/cadence = 0)
+  * `d`: Toggle debug mode
+
 ## Help Needed
 
-Currently this version of zwack is able to broadcast and simulate a FTMS (indoor bike specifically) profile as well as Cycling Power (which also broadcasts Speed). 
-The current implementation of Cycling Power (with Speed & Cadence) is NOT ideal. Cadence and Speed changes will be erratic 
-  * takes ~2 sec to stabilize and be reflected in output
-  * will be unable to inject randomness into the output
-  * will need help on how to improve it
+Currently this version of zwack is able to broadcast and simulate a FTMS (indoor bike specifically) profile as well as Cycling Power (which also broadcasts Speed)
 
 ## Bugs / Feature Enhancement needed
 
